@@ -1,6 +1,6 @@
 """
 Centralized Configuration & Provider Settings for Nexus AI
-Secrets are loaded strictly from .env file.
+Secrets and API Keys are loaded strictly from .env file.
 """
 
 import os
@@ -16,6 +16,17 @@ load_dotenv(dotenv_path=env_path)
 TAVILY_API_KEY = os.getenv("TAVILY_API_KEY", "")
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")
 ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY", "")
+
+# LangSmith Observability & Tracing Configuration
+LANGCHAIN_TRACING_V2 = os.getenv("LANGCHAIN_TRACING_V2", "false")
+LANGCHAIN_API_KEY = os.getenv("LANGCHAIN_API_KEY", "")
+LANGCHAIN_PROJECT = os.getenv("LANGCHAIN_PROJECT", "nexus-ai")
+
+if LANGCHAIN_TRACING_V2.lower() == "true":
+    os.environ["LANGCHAIN_TRACING_V2"] = "true"
+    if LANGCHAIN_API_KEY:
+        os.environ["LANGCHAIN_API_KEY"] = LANGCHAIN_API_KEY
+    os.environ["LANGCHAIN_PROJECT"] = LANGCHAIN_PROJECT
 
 # Output Folders
 REPORT_FOLDER = os.getenv("REPORT_FOLDER", "reports")

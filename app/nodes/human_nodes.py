@@ -1,57 +1,78 @@
 """
-Human-in-the-Loop Plan Approval Node for Nexus AI Terminal CLI
-Waits for user in terminal to Approve [y], Edit [e], or Cancel [n].
+Native LangGraph Human-in-the-Loop Approval Node for Nexus AI
+Uses LangGraph's native interrupt() mechanism to suspend graph state.
 """
 
 from typing import Any
+from langgraph.types import interrupt
 from app.graph.state import AgentState
 
 
 def plan_approval_node(state: AgentState) -> dict[str, Any]:
     """
-    Human-in-the-Loop Node:
-    Displays proposed sub-queries in terminal and pauses until the user inputs y, e, or n.
+    Node: Human Plan Approval (Native LangGraph Interrupt)
+    Suspends graph execution and passes proposed sub-queries to caller (CLI or API).
+    Resumes when caller supplies Command(resume=user_response).
     """
-    sub_queries = state.get("search_queries", [])
     query = state.get("research_query", "")
+    search_queries = state.get("search_queries", [])
 
-    if not sub_queries:
-        return {"search_queries": [query]}
+    print(f"\n🛑 [NODE: HumanPlanApproval] Proposed Research Plan for '{query}':")
+    for idx, sq in enumerate(search_queries, start=1):
+        print(f"   ├─ Sub-query {idx}: '{sq}'")
 
-    print("\n" + "=" * 65)
-    print(f"🎯 [HUMAN REVIEW] Research Plan for: '{query}'")
-    print("=" * 65)
-    print("Nexus AI proposes searching the web for these sub-queries:")
+    # Native LangGraph Interrupt: Graph suspends here and saves checkpoint
+    payload = {
+        "action": "plan_approval",
+        "query": query,
+        "search_queries": search_queries,
+    }
 
-    for idx, sq in enumerate(sub_queries, start=1):
-        print(f"  {idx}. '{sq}'")
+    # Interrupt returns the resume value supplied via Command(resume=...)
+    user_response = interrupt(payload)
 
-    print("-" * 65)
+    # Process response structure
+    if isinstance(user_response, dict):
+        action = user_response.get("action", "approve").lower().strip()
+        custom_queries = user_response.get("queries") or user_response.get("custom_queries") or []
+    elif isinstance(user_response, str):
+        action = user_response.strip().lower()
+        custom_queries = []
+    else:
+        action = "approve"
+        custom_queries = []
 
-    try:
-        user_choice = input("👉 Approve plan? [y = Yes / e = Edit / n = Cancel]: ").strip().lower()
-    except (EOFError, KeyboardInterrupt):
-        user_choice = "y"
+    # 1. Edit Action
+    if action in ["e", "edit"]:
+        if not custom_queries:
+            # Fallback for interactive CLI if queries dictionary wasn't pre-filled
+            try:
+                raw_edit = input("✏️ Enter custom sub-queries (separated by commas): ").strip()
+                custom_queries = [q.strip() for q in raw_edit.split(",") if len(q.strip()) > 2]
+            except Exception:
+                custom_queries = search_queries
 
-    if user_choice == "n":
-        print("   └─ ❌ Research plan cancelled by user.")
-        return {
-            "search_queries": [],
-            "report": {
-                "title": query,
-                "content": "Research was cancelled by the user during plan approval.",
-            },
-        }
-    elif user_choice == "e":
-        print("\n✏️  [EDIT PLAN] Type custom sub-queries (comma separated):")
-        try:
-            custom_input = input("👉 Enter queries: ").strip()
-            if custom_input:
-                edited = [q.strip() for q in custom_input.split(",") if q.strip()]
-                print(f"   └─ ✅ Updated sub-queries: {edited}")
-                return {"search_queries": edited}
-        except (EOFError, KeyboardInterrupt):
-            pass
+        edited_queries = custom_queries if custom_queries else search_queries
+        print(f"   └─ ✏️ Plan EDITED by user: {edited_queries}")
+        return {"search_queries": edited_queries}
 
-    print("   └─ ✅ Research plan APPROVED by user. Proceeding to search...")
-    return {"search_queries": sub_queries}
+    # 2. Cancel Action
+    elif action in ["n", "cancel"]:
+        print("   └─ ❌ Plan CANCELLED by user. Proceeding to direct synthesis.")
+        return {"search_queries": []}
+
+    # 3. Approve Action
+    else:
+        print("   └─ ✅ Plan APPROVED by user.")
+        return {"search_queries": search_queries}
+
+
+def route_human_approval(state: AgentState) -> str:
+    """
+    Conditional Edge: Routes to Searcher Node if queries exist,
+    or directly to Writer Node if user cancelled the search plan.
+    """
+    search_queries = state.get("search_queries", [])
+    if search_queries:
+        return "searcher"
+    return "writer"

@@ -1,66 +1,42 @@
 # 🤖 NEXUS AI RESEARCH PLATFORM
 
-> **A modular multi-agent research platform built with LangGraph and LangChain. It combines intelligent intent routing, autonomous planning, 2-stage hybrid retrieval (Web + Local Documents), reflection-based validation, and persistent conversational memory.**
+> **A modular multi-agent research platform built with LangGraph, LangChain, and FastAPI. It combines intelligent intent routing, autonomous planning, 2-stage hybrid retrieval (Web + Local Documents), reflection-based validation, human-in-the-loop plan reviews, and persistent conversational memory.**
 
 [![Python 3.14](https://img.shields.io/badge/Python-3.14-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
 [![LangGraph](https://img.shields.io/badge/LangGraph-Stateful_Workflows-FF6F61?style=for-the-badge&logo=langchain&logoColor=white)](https://www.langchain.com/langgraph)
 [![LangChain](https://img.shields.io/badge/LangChain-RAG_Framework-1C3C3C?style=for-the-badge&logo=langchain&logoColor=white)](https://www.langchain.com/)
-[![FAISS](https://img.shields.io/badge/FAISS-Vector_Store-0467DF?style=for-the-badge)](https://github.com/facebookresearch/faiss)
+[![FastAPI](https://img.shields.io/badge/FastAPI-REST_API-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
 [![FlashRank](https://img.shields.io/badge/FlashRank-Re--Ranking-FFD700?style=for-the-badge)](https://github.com/PrithivirajDamodaran/FlashRank)
-[![Ollama](https://img.shields.io/badge/Ollama-Local_Inference-000000?style=for-the-badge&logo=ollama&logoColor=white)](https://ollama.ai/)
-[![Pytest](https://img.shields.io/badge/Pytest-29_Passed-0A9EDC?style=for-the-badge&logo=pytest&logoColor=white)](https://docs.pytest.org/)
+[![LangSmith](https://img.shields.io/badge/LangSmith-Observability-000000?style=for-the-badge&logo=langchain&logoColor=white)](https://smith.langchain.com/)
+[![Pytest](https://img.shields.io/badge/Pytest-31_Passed-0A9EDC?style=for-the-badge&logo=pytest&logoColor=white)](https://docs.pytest.org/)
 
 ---
 
-## 🌟 Executive Summary
+## 🌟 Core Engineering Achievements
 
-**Nexus AI** is a modular multi-agent research platform designed for information retrieval, local document analysis, and report synthesis. Built using **LangGraph**, **LangChain**, **Ollama**, **FlashRank**, and **FAISS**, it orchestrates stateful multi-agent workflows with human-in-the-loop plan reviews, reflection-based validation, and persistent memory.
+### 1. 🔄 Self-Correcting Reflection Audit Loop
+Unlike standard linear pipelines, Nexus AI incorporates a closed-loop quality control node (`reflection_node`). It audits retrieved search context for completeness. If key information is missing, it generates targeted supplementary sub-queries and automatically triggers a re-search loop (capped at max 2 iterations).
 
----
+### 2. 🔀 Smart 4-Way Intent Router
+An LLM intent classifier routes incoming prompts to 1 of 4 optimized execution paths (`DIRECT`, `WEB`, `DOC`, `HYBRID`). By bypassing web search for local document or memory queries, it prevents unnecessary API credit consumption and reduces response latency.
 
-## 🎯 2-Stage RAG Retrieval Pipeline (FAISS + FlashRank Re-Ranking)
+### 3. 🎯 2-Stage Hybrid RAG Retrieval (FAISS + FlashRank Re-Ranking)
+Combines fast Bi-Encoder similarity retrieval (FAISS) with a local Cross-Encoder ONNX model (`ms-marco-TinyBERT-L-2-v2` via `FlashRank`). FlashRank re-scores candidate chunks in < 15ms, selecting the top 4 most relevant matches before report synthesis.
 
-Nexus AI utilizes a **2-Stage Retrieval Architecture** to ensure accurate document context selection:
+### 4. 🛑 Human-in-the-Loop Plan Review
+Pauses graph execution after the Planner Agent decomposes a research topic into sub-queries. The user can **Approve (`y`)**, **Edit (`e`)**, or **Cancel (`n`)** the plan in terminal before web search credits are spent.
 
-```text
- ┌─────────────────────────┐
- │       User Query        │
- └────────────┬────────────┘
-              │
-              ▼
- ┌─────────────────────────┐
- │   Stage 1: FAISS Fetch  │ ──► Bi-Encoder similarity retrieval of candidate chunks
- └────────────┬────────────┘
-              │
-              ▼
- ┌─────────────────────────┐
- │   Stage 2: FlashRank    │ ──► Cross-Encoder model re-ranks candidate chunks &
- │   (ms-marco-TinyBERT)   │     selects highest precision matches
- └────────────┬────────────┘
-              │
-              ▼
- ┌─────────────────────────┐
- │     Report Writer       │ ──► Receives relevant document context
- └─────────────────────────┘
-```
+### 5. 💾 Persistent SQLite Memory & Token-Efficient Summarization
+Retains stateful conversation memory across terminal restarts using `SqliteSaver` connected to `nexus_memory.db`. Uses a sliding window history + running LLM summaries to keep token consumption low.
 
----
+### 6. 📊 LangSmith Observability & Telemetry
+Full integration with LangSmith. Traces LLM calls, node execution latency, token usage, and graph flow in real time on the LangSmith dashboard.
 
-## 🔀 Centralized Model Factory & Switcher (`settings.py`)
+### 7. 🌐 FastAPI REST API & Interactive Swagger UI
+Exposes production REST API endpoints (`/health`, `/api/research`, `/api/upload`) with CORS enabled for seamless integration with future web dashboards (React, Next.js, Streamlit).
 
-Switch LLM models and Embedding providers by configuring settings in [`app/config/settings.py`](file:///Users/arjunsinghpundir/Desktop/nexus-ai/app/config/settings.py). All secret keys are loaded from `.env`.
-
-```python
-# app/config/settings.py
-
-# LLM Provider Options: "ollama", "openai", "anthropic"
-LLM_PROVIDER = "ollama"
-LLM_MODEL_NAME = "qwen3:4b"  # or "gpt-4o", "claude-3-5-sonnet-20241022", "llama3.1:8b"
-
-# Embedding Provider Options: "huggingface", "ollama", "openai"
-EMBEDDING_PROVIDER = "huggingface"
-EMBEDDING_MODEL_NAME = "sentence-transformers/all-MiniLM-L6-v2"
-```
+### 8. 🔀 Centralized Multi-Provider Model Factory
+Allows project-wide model switching (Local Ollama, OpenAI GPT-4o, Anthropic Claude) by modifying settings in `app/config/settings.py`.
 
 ---
 
@@ -95,9 +71,7 @@ graph TD
 
 ---
 
-## ⚡ 4-Way Smart Intent Router Matrix
-
-Nexus AI routes prompts into 4 specialized execution paths:
+## ⚡ 4-Way Intent Router Matrix
 
 | Intent Route | Description | Workflow Path | Tavily Search API Calls | FAISS Vector Store Calls |
 |---|---|---|---|---|
@@ -108,29 +82,20 @@ Nexus AI routes prompts into 4 specialized execution paths:
 
 ---
 
-## 🔥 Technical Features
-
-- 🎯 **2-Stage FlashRank Re-Ranking**: Combines vector retrieval with an ONNX cross-encoder re-ranker (`ms-marco-TinyBERT-L-2-v2`) for improved retrieval precision.
-- 🔀 **Centralized Model Factory**: Instantiates LLMs (Ollama, OpenAI, Claude) and Embeddings dynamically through `get_llm()` and `get_embedding_model()`.
-- 🛑 **Human-in-the-Loop Plan Review**: Pauses execution after the Planner Agent decomposes queries, giving the user control to **Approve (`y`)**, **Edit (`e`)**, or **Cancel (`n`)** before search API credits are spent.
-- 🔄 **Reflection Audit Loop**: Evaluates context quality using `reflection_node`. If retrieved data is incomplete, triggers a targeted supplementary re-search loop.
-- ⚡ **Concurrent Web Search**: Executes multi-query searches concurrently using Python `ThreadPoolExecutor`.
-- 📚 **Local Hybrid RAG Engine**: Loads PDFs, CSVs, Word documents, and Markdown files using LangChain loaders, chunks text via `RecursiveCharacterTextSplitter`, embeds locally, and queries local **FAISS** vector store.
-- 💾 **Persistent SQLite Memory Checkpointer**: Saves thread checkpoints and running summaries to `nexus_memory.db` via `SqliteSaver`, retaining long-term user context across terminal restarts.
-
----
-
 ## 📁 Domain-Grouped Directory Structure
 
 ```text
 nexus-ai/
 ├── app/
-│   ├── config/              # Centralized environment settings & Model Factory (Ollama, OpenAI, Claude)
+│   ├── api/                 # 📁 FastAPI Request Schemas & REST API Routes
+│   │   ├── routes.py        # /health, /api/research, /api/upload
+│   │   └── schemas.py       # Pydantic API Request/Response models
+│   ├── config/              # Centralized environment settings & Model Factory
 │   ├── graph/
 │   │   ├── state.py         # AgentState TypedDict schema
 │   │   └── workflow.py      # Clean LangGraph edge wiring & graph compilation
 │   ├── manager/             # ResearchManager streaming execution engine
-│   ├── models/              # Pydantic data contracts (SearchItem, ResearchReport, ReflectionAudit)
+│   ├── models/              # Pydantic data contracts
 │   ├── nodes/               # 📁 Domain-Grouped Workflow Nodes
 │   │   ├── direct_nodes.py  # Router & Direct Responder nodes
 │   │   ├── web_search_nodes.py # Planner, Searcher, & Reflection nodes
@@ -143,24 +108,31 @@ nexus-ai/
 ├── data/                    # 📁 Drop your local PDFs, CSVs, Word docs here
 ├── rag_storage/             # Persistent local FAISS vector database
 ├── reports/                 # Output generated Markdown research reports
-├── tests/                   # 🧪 Comprehensive 29-test Pytest suite
+├── tests/                   # 🧪 Comprehensive 31-test Pytest suite
+├── .env.example             # Environment configuration template
 ├── main.py                  # Terminal Interactive CLI entry point
+├── server.py                # 🌐 FastAPI REST API Server entry point
 └── requirements.txt         # Project dependencies
 ```
 
 ---
 
-## 🚀 Quickstart & Installation Guide
+## 🚀 Quickstart & Setup Guide
 
-### 1. Configure `.env` File
-Create a `.env` file in the root directory:
+### 1. Environment Setup (`.env`)
+Copy `.env.example` to `.env` and fill in your API keys:
+```bash
+cp .env.example .env
+```
+
 ```env
 # Required for Web Search
 TAVILY_API_KEY=tvly-your-actual-api-key-here
 
-# Optional Model Provider API Keys
-OPENAI_API_KEY=sk-proj-your-openai-key-here
-ANTHROPIC_API_KEY=sk-ant-your-anthropic-key-here
+# LangSmith Observability & Tracing (Optional)
+LANGCHAIN_TRACING_V2=true
+LANGCHAIN_API_KEY=lsv2_pt_your_langsmith_api_key_here
+LANGCHAIN_PROJECT=nexus-ai
 
 # Local Ollama Server URL
 OLLAMA_BASE_URL=http://localhost:11434
@@ -177,42 +149,33 @@ EMBEDDING_PROVIDER = "huggingface"
 EMBEDDING_MODEL_NAME = "sentence-transformers/all-MiniLM-L6-v2"
 ```
 
-### 3. Run Interactive CLI
+### 3. Run Interactive Terminal CLI
 ```bash
 python main.py
 ```
+
+### 4. Launch FastAPI REST API Server
+```bash
+python server.py
+```
+- **Swagger Interactive API Docs**: `http://localhost:8000/docs`
+- **ReDoc Interactive API Docs**: `http://localhost:8000/redoc`
 
 ---
 
 ## 🧪 Running Unit Tests
 
-Run the complete 29-test Pytest suite:
+Run the complete 31-test Pytest suite:
 ```bash
 myenv/bin/python -m pytest
 ```
 
 ```text
-============================== test session starts ==============================
-collected 29 items
-
-tests/test_human.py ...                                                  [ 10%]
-tests/test_memory.py ..                                                  [ 17%]
-tests/test_model_factory.py ...                                          [ 27%]
-tests/test_persistence.py .                                              [ 31%]
-tests/test_planner.py .                                                  [ 34%]
-tests/test_query_validator.py ...                                        [ 44%]
-tests/test_rag.py .                                                      [ 48%]
-tests/test_reflection.py ....                                            [ 62%]
-tests/test_report_service.py .                                           [ 65%]
-tests/test_router.py ....                                                [ 79%]
-tests/test_schemas.py .....                                              [ 96%]
-tests/test_search_formatter.py .                                         [100%]
-
-======================== 29 passed, 1 warning in 0.53s =========================
+======================== 31 passed, 3 warnings in 7.68s ========================
 ```
 
 ---
 
 ## 📜 License & Acknowledgments
 
-Built with ❤️ by **Arjun Singh Pundir** using [LangGraph](https://www.langchain.com/langgraph) and [Ollama](https://ollama.ai/).
+Built with ❤️ by **Arjun Singh Pundir** using [FastAPI](https://fastapi.tiangolo.com/), [LangGraph](https://www.langchain.com/langgraph), [LangSmith](https://smith.langchain.com/), and [Ollama](https://ollama.ai/).

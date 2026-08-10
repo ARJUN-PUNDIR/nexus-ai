@@ -36,11 +36,7 @@ def get_reranker():
     """Initializes local FlashRank ONNX cross-encoder re-ranker."""
     global _reranker
     if _reranker is None:
-        try:
-            from flashrank import Ranker
-        except ImportError:
-            sys.path.append("/Users/arjunsinghpundir/Desktop/langchain_mastery/myenv/lib/python3.14/site-packages")
-            from flashrank import Ranker
+        from flashrank import Ranker
         _reranker = Ranker(model_name="ms-marco-TinyBERT-L-2-v2")
     return _reranker
 
@@ -140,11 +136,7 @@ def query_rag_index(query: str, top_k: int = 4) -> list[SearchResultItem]:
 
     # Stage 2: FlashRank Re-Ranking
     try:
-        try:
-            from flashrank import RerankRequest
-        except ImportError:
-            sys.path.append("/Users/arjunsinghpundir/Desktop/langchain_mastery/myenv/lib/python3.14/site-packages")
-            from flashrank import RerankRequest
+        from flashrank import RerankRequest
 
         ranker = get_reranker()
 

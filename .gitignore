@@ -13,6 +13,10 @@ nexus_memory.db*
 *.sqlite3
 *.bin
 
+# Local Data Documents & PDF/CSV Files (Ignores all user files in data/ except .gitkeep)
+data/*
+!data/.gitkeep
+
 # Local Vector Storage & Output Reports
 rag_storage/
 reports/*.md
